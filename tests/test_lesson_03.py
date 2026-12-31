@@ -8,8 +8,9 @@ write_file 可以记住批准，run_shell 每次都问。
 import subprocess
 import sys
 import unittest
-from contextlib import chdir
+from contextlib import chdir, redirect_stdout
 from importlib import import_module
+from io import StringIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
@@ -213,6 +214,30 @@ class Lesson03PermissionChecks(unittest.TestCase):
         self.workspace_patch.__exit__(None, None, None)
         self.path_patch.__exit__(None, None, None)
         self.folder.cleanup()
+
+    def test_approval_prompt_escapes_control_characters(self):
+        approval, _ = load_approval()
+        cases = (
+            ("run_shell", {"command": "echo A\rB\x1b"}),
+            ("write_file", {"path": "a\rb.txt", "content": "第一行\n第二行\x1b"}),
+        )
+        for name, arguments in cases:
+            with self.subTest(tool=name):
+                output = StringIO()
+                with (
+                    patch("sys.stdin.isatty", return_value=True),
+                    patch("builtins.input", side_effect=["n", ""]),
+                    redirect_stdout(output),
+                ):
+                    decision = approval.PermissionManager().check(
+                        name, arguments, approval.Approval.ALWAYS
+                    )
+                self.assertFalse(decision.allowed)
+                displayed = output.getvalue()
+                self.assertNotIn(chr(13), displayed)
+                self.assertNotIn(chr(27), displayed)
+                for value in arguments.values():
+                    self.assertIn(repr(value), displayed)
 
     def test_read_needs_no_confirm(self):
         pm, calls, Approval = make_permissions("n")

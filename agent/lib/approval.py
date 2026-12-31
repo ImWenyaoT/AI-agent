@@ -11,7 +11,6 @@ import sys
 from collections.abc import Callable
 from dataclasses import dataclass
 from enum import Enum
-from textwrap import indent
 
 from lib import workspace
 
@@ -45,15 +44,16 @@ class Decision:
 
 def _format_call(name: str, args: dict[str, str]) -> str:
     """给用户展示将要执行的实际参数。"""
+    # 只转义展示文本，防止参数中的控制字符改变审批提示。
     if name == "run_shell":
-        return f"  $ {args.get('command', '')}"
+        return f"  $ {args.get('command', '')!r}"
     if name == "write_file":
         content = args.get("content", "")
-        preview = content[:400]
+        preview = repr(content[:400])
         if len(content) > 400:
             preview += f"\n...（已截断，共 {len(content)} 字符）"
-        return f"  路径：{args.get('path')}\n" + indent(preview, "    ")
-    return f"  {args}"
+        return f"  路径：{args.get('path')!r}\n    {preview}"
+    return f"  {args!r}"
 
 
 class PermissionManager:
@@ -112,7 +112,7 @@ class PermissionManager:
             # 管道或脚本里没有人可以确认，当作拒绝。
             return "n", "当前是非交互环境，无法确认"
 
-        print(f"\n⚠️  Agent 想执行：{name}")
+        print(f"\n⚠️  Agent 想执行：{name!r}")
         print(_format_call(name, args))
         options = "[y]允许 / [n]拒绝"
         if can_remember:

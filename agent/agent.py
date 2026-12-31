@@ -81,7 +81,7 @@ def run(
             name = tool_call.name
             arguments = tool_call.arguments
             preview = arguments[:80]
-            print(f"[第 {round_number} 轮] {name}({preview})")
+            print(f"[第 {round_number} 轮] {name!r}({preview!r})")
             result = handle_tool_call(tool_call, permission_manager)
             # 3. 成功、拒绝和参数错误都要回传，否则原 call_id 会缺少结果。
             input_items.append(
