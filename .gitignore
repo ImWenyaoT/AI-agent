@@ -1,4 +1,7 @@
-/.env
+.env
+.env.*
+!.env.example
+/.vscode/
 /.venv/
 /.ruff_cache/
 __pycache__/

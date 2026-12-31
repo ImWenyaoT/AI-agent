@@ -1,13 +1,15 @@
 from urllib.parse import urlsplit
 from urllib.request import Request, urlopen
 
-from ._registry import MAX_OUTPUT, string_parameters, tool
+from lib.approval import Approval
+from lib.registry import MAX_OUTPUT, string_parameters, tool
 
 
 @tool(
     "fetch_url",
     "获取 HTTP 或 HTTPS 网页或接口的文本内容。",
     string_parameters(url="完整的 HTTP 或 HTTPS URL"),
+    approval=Approval.ALWAYS,
 )
 def fetch_url(url: str) -> str:
     address = urlsplit(url)

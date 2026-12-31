@@ -27,8 +27,15 @@ def model_reply(text: str) -> SimpleNamespace:
     return SimpleNamespace(output=[], output_text=text)
 
 
+def patch_workspace(path: Path):
+    """把本次测试的文件工具和命令都指向临时工作区。"""
+    return patch("lib.workspace.WORKSPACE", path.resolve())
+
+
 class AgentExerciseCase(unittest.TestCase):
-    def run_exercise(self, task: str, *responses: SimpleNamespace):
+    def run_exercise(
+        self, task: str, *responses: SimpleNamespace, interactive: bool = True
+    ):
         # 每次模型请求都记一份快照。Agent 会继续往原列表里追加结果。
         requests = []
         scripted_responses = iter(responses)
@@ -43,10 +50,13 @@ class AgentExerciseCase(unittest.TestCase):
             patch.object(sys, "path", module_path),
             patch.dict("os.environ", {"DEEPSEEK_API_KEY": "test"}),
             patch("openai.OpenAI", return_value=client),
+            patch("sys.stdin.isatty", return_value=interactive),
             redirect_stdout(StringIO()),
         ):
             agent = runpy.run_path(str(AGENT_PATH))
-            reply = agent["run"](task, [])
+            with patch_workspace(Path.cwd()):
+                permission_manager = agent["PermissionManager"]()
+                reply = agent["run"](task, [], permission_manager)
 
         self.assertEqual(len(requests), len(responses))
         return reply, requests

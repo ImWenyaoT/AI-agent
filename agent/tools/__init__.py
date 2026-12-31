@@ -1,21 +1,29 @@
-"""加载本目录的工具。先看文件怎样被导入，再到 _registry.py 看 @tool(...)。
+"""发现并加载当前目录的工具。
 
-查找工具文件 --> 导入模块 --> @tool(...) 登记 --> get_schemas() 提供工具说明
-                                      |
-                                      +--> execute() 按工具名调用函数
+启动时
+  -> 查找公开的 Python 模块
+  -> 导入模块，触发其中的 @tool(...)
+  -> 把工具说明、审批方式和函数存入注册表
+
+运行时
+  |-- get_schemas() 向模型提供工具说明
+  |-- get_approval() 读取工具的审批声明
+  `-- execute() 按名字调用函数
+
+想看登记和查找怎么工作，读 lib/registry.py。
 """
 
 from importlib import import_module
 from pathlib import Path
 
-from ._registry import execute as execute
-from ._registry import get_schemas as get_schemas
+from lib.registry import execute as execute
+from lib.registry import get_approval as get_approval
+from lib.registry import get_schemas as get_schemas
 
 tools_directory = Path(__file__).parent
 tool_files = sorted(tools_directory.glob("*.py"))
 for tool_file in tool_files:
-    # 下划线开头的文件留给包入口和注册表。
+    # __init__.py 以下划线开头，不会被当成工具。
     if tool_file.name.startswith("_"):
         continue
-    # 导入会执行文件里的 @tool(...)，把函数登记到同一份表里。
     import_module(f".{tool_file.stem}", package=__name__)

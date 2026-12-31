@@ -1,10 +1,14 @@
-"""定义工具如何登记、查找和执行。"""
+"""登记工具、提供说明书，并按名称执行。
 
-import json
+从 @tool(...) 看工具如何入表，再看 get_schemas() 和 execute() 如何使用同一条记录。
+"""
+
 from collections.abc import Callable
 from typing import TypedDict
 
 from openai.types.responses import FunctionToolParam
+
+from lib.approval import Approval
 
 MAX_OUTPUT = 8000
 
@@ -12,15 +16,23 @@ MAX_OUTPUT = 8000
 class RegisteredTool(TypedDict):
     schema: FunctionToolParam
     function: Callable[..., str]
+    approval: Approval
 
 
-# 每条记录同时保存工具说明和本地函数。
+# 每条记录同时保存工具说明、本地函数和审批声明。
 TOOLS: dict[str, RegisteredTool] = {}
 
 
-def tool(name: str, description: str, parameters: dict[str, object]):
-    # @tool(...) 分两步：先拿到 register，再把下面定义的函数交给它。
-    # 例如 register(read_file) 只登记函数，实际文件路径等模型调用时再传。
+def tool(
+    name: str,
+    description: str,
+    parameters: dict[str, object],
+    *,
+    approval: Approval = Approval.ALWAYS,
+):
+    """返回登记函数，并为未声明审批方式的工具保留每次确认。"""
+
+    # Python 把装饰器下方的函数交给 register()，实际参数在模型调用时传入。
     def register(function: Callable[..., str]) -> Callable[..., str]:
         TOOLS[name] = {
             "schema": {
@@ -32,6 +44,7 @@ def tool(name: str, description: str, parameters: dict[str, object]):
             },
             # 用工具名关联本地函数。工具名和 Python 函数名可以不同。
             "function": function,
+            "approval": approval,
         }
         return function
 
@@ -39,8 +52,16 @@ def tool(name: str, description: str, parameters: dict[str, object]):
 
 
 def get_schemas() -> list[FunctionToolParam]:
-    # 请求模型时只发 schema。本地执行时再按工具名查找函数。
+    # 模型只收到 schema，函数和审批方式留在本地，由调用入口使用。
     return [entry["schema"] for entry in TOOLS.values()]
+
+
+def get_approval(name: str) -> Approval:
+    entry = TOOLS.get(name)
+    if entry is None:
+        # 未登记的名字也遵循默认审批规则。
+        return Approval.ALWAYS
+    return entry["approval"]
 
 
 def string_parameters(**descriptions: str) -> dict[str, object]:
@@ -55,13 +76,12 @@ def string_parameters(**descriptions: str) -> dict[str, object]:
     }
 
 
-def execute(name: str, arguments_json: str) -> str:
+def execute(name: str, arguments: dict[str, str]) -> str:
     entry = TOOLS.get(name)
     if entry is None:
         return f"工具不存在：{name}。可用工具：{', '.join(TOOLS)}"
 
     try:
-        arguments = json.loads(arguments_json)
         function = entry["function"]
         # 例如 {"path": "notes.txt"} 展开为 read_file(path="notes.txt")。
         # 参数名要和函数签名对上，否则 Python 会在调用时抛出 TypeError。
