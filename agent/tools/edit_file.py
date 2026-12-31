@@ -1,12 +1,12 @@
 from pathlib import Path
 
-from ._registry import _params, tool
+from ._registry import string_parameters, tool
 
 
 @tool(
     "edit_file",
     "仅当原文在文件中恰好出现一次时替换它。",
-    _params(path="文件路径", old="要替换的原文", new="替换后的文字"),
+    string_parameters(path="文件路径", old="要替换的原文", new="替换后的文字"),
 )
 def edit_file(path: str, old: str, new: str) -> str:
     if not old:

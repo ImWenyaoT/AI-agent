@@ -1,12 +1,12 @@
 from pathlib import Path
 
-from ._registry import _params, tool
+from ._registry import string_parameters, tool
 
 
 @tool(
     "write_file",
     "写入文件，覆盖已有内容，必要时创建父目录。",
-    _params(path="文件路径", content="完整文件内容"),
+    string_parameters(path="文件路径", content="完整文件内容"),
 )
 def write_file(path: str, content: str) -> str:
     destination = Path(path)

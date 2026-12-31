@@ -1,9 +1,13 @@
 from pathlib import Path
 
-from ._registry import _params, tool
+from ._registry import string_parameters, tool
 
 
-@tool("list_dir", "列出目录中的文件和子目录。", _params(path="目录路径，当前目录写 ."))
+@tool(
+    "list_dir",
+    "列出目录中的文件和子目录。",
+    string_parameters(path="目录路径，当前目录写 ."),
+)
 def list_dir(path: str) -> str:
     directory = Path(path)
     names = []

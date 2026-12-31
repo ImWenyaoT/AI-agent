@@ -32,11 +32,11 @@ MAX_ROUNDS = 20  # 限制每个任务请求模型的次数，避免工具循环�
 
 def run(task: str, input_items: ResponseInputParam) -> str:
     input_items.append({"role": "user", "content": task})
-    schemas = get_schemas()
+    tool_schemas = get_schemas()
     for round_number in range(1, MAX_ROUNDS + 1):
         # 1. 请求模型，记下这一轮的回复。
         response = client.responses.create(
-            model=MODEL, input=input_items, tools=schemas
+            model=MODEL, input=input_items, tools=tool_schemas
         )
         output_items = cast(ResponseInputParam, response.output)
         input_items.extend(output_items)

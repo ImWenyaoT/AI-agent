@@ -1,12 +1,12 @@
 import subprocess
 
-from ._registry import _params, tool
+from ._registry import string_parameters, tool
 
 
 @tool(
     "run_shell",
     "经用户确认后执行 Shell 命令，返回退出码和输出。",
-    _params(command="要执行的命令"),
+    string_parameters(command="要执行的命令"),
 )
 def run_shell(command: str) -> str:
     answer = input(f"\n[需要确认] 执行命令：{command}\n允许？(y/n) ")

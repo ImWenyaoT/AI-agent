@@ -43,7 +43,7 @@ def get_schemas() -> list[FunctionToolParam]:
     return [entry["schema"] for entry in TOOLS.values()]
 
 
-def _params(**descriptions: str) -> dict[str, object]:
+def string_parameters(**descriptions: str) -> dict[str, object]:
     properties = {}
     for name, description in descriptions.items():
         properties[name] = {"type": "string", "description": description}
