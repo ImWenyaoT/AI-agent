@@ -1,8 +1,8 @@
 # AI-agent
 
-## 第一章 · 最小工具调用 Agent
+## 第二章 · 工具注册
 
-这是一个 Python 命令行 Agent。它通过 Responses API 请求模型，执行模型选择的本地工具，再把工具结果交给模型决定下一步。默认使用 DeepSeek 的 `deepseek-flash`。
+这是一个 Python 命令行 Agent。它通过 Responses API 请求模型，执行模型选择的本地工具，再把工具结果交给模型决定下一步。使用 DeepSeek 的 `deepseek-flash`。
 
 ### 运行
 
@@ -10,20 +10,23 @@
 
 ```sh
 uv sync --locked
+uv run --locked agent/agent.py
+
+# 也可以只执行一个任务。
 uv run --locked agent/agent.py '读取 agent/agent.py，用中文三句话总结。'
 ```
 
-也可以把 `.env.example` 复制为 `.env` 并填入密钥，再用 `uv run --locked --env-file .env agent/agent.py "你的任务"`。如需使用 OpenAI，设置 `AGENT_PROVIDER=openai` 和 `OPENAI_API_KEY`。
+对话模式会保留当前会话的消息，输入 `exit` 或 `quit` 退出。
+
+也可以把 `.env.example` 复制为 `.env` 并填入密钥，再用 `uv run --locked --env-file .env agent/agent.py "你的任务"`。
 
 ### 阅读顺序
 
 `agent/instructions.md` 是随每轮请求发送的系统指令，`agent/agent.py` 负责运行和工具执行。
 
-从 `agent/agent.py` 的 `main()` 进入 `run()`。先跟踪 `input_items` 怎样从用户任务变成包含工具请求和工具结果的记录，再看 `TOOLS` 和 `TOOL_FUNCTIONS` 怎样通过工具名接起来。
+先读 `agent/agent.py` 的 `run()`，看它怎样请求模型、执行工具并回传结果。再跳到 `agent/tools.py`，跟一次 `@tool(...)` 注册。模型通过 `get_schemas()` 得到工具说明，运行循环通过 `execute()` 按名称运行工具。新增工具时，在 `tools.py` 里写函数和装饰器即可。
 
-当前工具支持读文件、覆盖写入文件、执行需人工确认的 Shell 命令。工具以当前进程权限运行，回传给模型的内容会发往所选提供商。练习时请使用临时目录和测试文件。
-
-第二章将在 `agent/` 下拆出 `tools.py`，深入工具注册。
+当前工具可以列目录、读写文件、执行需人工确认的 Shell 命令，以及读取 HTTP 或 HTTPS 文本。执行器会把参数和运行错误回传给模型，并限制工具结果的长度。工具以当前进程权限运行，回传给模型的内容会发往所选提供商。练习时请使用临时目录和测试文件。
 
 ### 检查
 
