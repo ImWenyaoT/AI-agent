@@ -9,19 +9,22 @@ main() --> 加载指令、读取任务 --> run()
            |                 |       |
            |               有         无 --> 返回回复
            |               |
-           +-- 记录结果 <-- 执行工具
+           +-- 记录结果 <-- handle_tool_call()：解析参数 → 权限检查 → 执行
 
-先跟着 input_items 看一轮。遇到 execute() 时，再跳到 tools/_registry.py。
+先跟着 input_items 看一轮。到 handle_tool_call() 时，去 lib/approval.py 看
+是否允许执行，再去 lib/registry.py 看 execute() 怎样找到本地函数。
 """
 
+import json
 import os
 import sys
 from pathlib import Path
 from typing import cast
 
+from lib.approval import PermissionManager
 from openai import OpenAI
-from openai.types.responses import ResponseInputParam
-from tools import execute, get_schemas
+from openai.types.responses import ResponseFunctionToolCall, ResponseInputParam
+from tools import execute, get_approval, get_schemas
 
 client = OpenAI(
     api_key=os.environ["DEEPSEEK_API_KEY"], base_url="https://api.deepseek.com"
@@ -30,11 +33,37 @@ MODEL = "deepseek-flash"
 MAX_ROUNDS = 20  # 限制每个任务请求模型的次数，避免工具循环一直继续。
 
 
-def run(task: str, input_items: ResponseInputParam) -> str:
+def handle_tool_call(
+    call: ResponseFunctionToolCall, permission_manager: PermissionManager
+) -> str:
+    """解析参数，检查权限，再执行工具。无论通过还是拒绝，都返回字符串。"""
+    try:
+        arguments = json.loads(call.arguments or "{}")
+    except json.JSONDecodeError:
+        return "工具出错：参数不是合法的 JSON。"
+
+    if not isinstance(arguments, dict):
+        return "工具出错：参数必须是 JSON 对象。"
+    if any(not isinstance(value, str) for value in arguments.values()):
+        return "工具出错：参数值必须是字符串。"
+
+    approval = get_approval(call.name)
+    try:
+        decision = permission_manager.check(call.name, arguments, approval)
+    except (EOFError, OSError, RuntimeError, ValueError) as error:
+        return f"[权限拒绝] 无法完成权限检查：{error}"
+    if not decision.allowed:
+        return f"[权限拒绝] {decision.reason}"
+    return execute(call.name, arguments)
+
+
+def run(
+    task: str, input_items: ResponseInputParam, permission_manager: PermissionManager
+) -> str:
     input_items.append({"role": "user", "content": task})
     tool_schemas = get_schemas()
     for round_number in range(1, MAX_ROUNDS + 1):
-        # 1. 请求模型，记下这一轮的回复。
+        # 1. 保留完整回复，下一轮还要带上原始工具请求。
         response = client.responses.create(
             model=MODEL, input=input_items, tools=tool_schemas
         )
@@ -48,14 +77,14 @@ def run(task: str, input_items: ResponseInputParam) -> str:
         if not tool_calls:
             return response.output_text
 
-        # 2. 模型只给出工具名和参数，Python 在本地执行对应的函数。
+        # 2. 每条请求独立检查权限，允许后才执行对应函数。
         for tool_call in tool_calls:
             name = tool_call.name
             arguments = tool_call.arguments
             preview = arguments[:80]
             print(f"[第 {round_number} 轮] {name}({preview})")
-            result = execute(name, arguments)
-            # 3. 按 call_id 记录结果，下次请求时发回模型。
+            result = handle_tool_call(tool_call, permission_manager)
+            # 3. 成功、拒绝和参数错误都要回传，否则原 call_id 会缺少结果。
             input_items.append(
                 {
                     "type": "function_call_output",
@@ -74,8 +103,11 @@ def main() -> None:
         {"role": "system", "content": instructions.strip()}
     ]
 
+    # 整个会话共用同一个 PermissionManager。“本次会话一直允许”记在它身上。
+    permission_manager = PermissionManager()
+
     if len(sys.argv) >= 2:
-        reply = run(sys.argv[1], input_items)
+        reply = run(sys.argv[1], input_items, permission_manager)
         print(reply)
         return
 
@@ -89,7 +121,7 @@ def main() -> None:
         if task.lower() in {"exit", "quit"}:
             return
         if task:
-            reply = run(task, input_items)
+            reply = run(task, input_items, permission_manager)
             print(reply)
 
 

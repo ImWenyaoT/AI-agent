@@ -49,7 +49,11 @@ class Lesson02Exercises(AgentExerciseCase):
         self.assertIsNotNone(local_time.utcoffset())
 
     def test_edit_tool_replaces_only_unique_text(self):
-        with TemporaryDirectory() as folder, chdir(folder):
+        with (
+            TemporaryDirectory() as folder,
+            chdir(folder),
+            patch("builtins.input", return_value="y"),
+        ):
             notes = Path("notes.txt")
             notes.write_text("重复 重复 独有", encoding="utf-8")
 
@@ -69,7 +73,11 @@ class Lesson02Exercises(AgentExerciseCase):
             self.assertEqual(notes.read_text(encoding="utf-8"), "重复 重复 更新")
 
     def test_edits_multiline_text_returned_from_a_crlf_file(self):
-        with TemporaryDirectory() as folder, chdir(folder):
+        with (
+            TemporaryDirectory() as folder,
+            chdir(folder),
+            patch("builtins.input", return_value="y"),
+        ):
             notes = Path("notes.txt")
             notes.write_bytes(b"one\r\ntwo\r\n")
 

@@ -49,7 +49,7 @@ class Lesson01Exercises(AgentExerciseCase):
                 model_reply("已验证 fib(10) 等于 55。"),
             )
             self.assertEqual(Path("fib.py").read_text(encoding="utf-8"), source)
-            confirm.assert_called_once()
+            self.assertEqual(confirm.call_count, 2)
 
         self.assertEqual(requests[1][-1]["call_id"], "call_write_file")
         self.assertEqual(requests[2][-1]["call_id"], "call_run_shell")
