@@ -148,7 +148,7 @@ def run(task: str) -> None:
 
 def main() -> None:
     if len(sys.argv) < 2:
-        sys.exit('用法：ai-agent "你的任务"')
+        sys.exit('用法：uv run agent.py "你的任务"')
     run(task=sys.argv[1])
 
 
