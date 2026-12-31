@@ -1,6 +1,6 @@
 import subprocess
 
-from ._registry import MAX_OUTPUT, _params, tool
+from ._registry import _params, tool
 
 
 @tool(
@@ -25,9 +25,4 @@ def run_shell(command: str) -> str:
     )
     output = completed.stdout + completed.stderr
     display_output = output or "(无输出)"
-    prefix = f"[退出码 {completed.returncode}]\n"
-    if len(prefix) + len(display_output) > MAX_OUTPUT:
-        prefix += "…（已截断，保留输出末尾）\n"
-        tail_length = MAX_OUTPUT - len(prefix)
-        display_output = display_output[-tail_length:]
-    return prefix + display_output
+    return f"[退出码 {completed.returncode}]\n{display_output}"
