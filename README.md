@@ -24,7 +24,7 @@ uv run --locked agent/agent.py '读取 agent/agent.py，用中文三句话总结
 
 `agent/instructions.md` 是随每轮请求发送的系统指令，`agent/agent.py` 负责运行和工具执行。
 
-先读 `agent/agent.py` 的 `run()`，看它怎样请求模型、执行工具并回传结果。再跳到 `agent/tools.py`，跟一次 `@tool(...)` 注册。模型通过 `get_schemas()` 得到工具说明，运行循环通过 `execute()` 按名称运行工具。新增工具时，在 `tools.py` 里写函数和装饰器即可。
+先读 `agent/agent.py` 的 `run()`，看它怎样请求模型、执行工具并回传结果。再打开 `agent/tools/` 下任一工具文件，跟一次 `@tool(...)` 注册。模型通过 `get_schemas()` 得到工具说明，运行循环通过 `execute()` 按名称运行工具。新增工具时，在 `agent/tools/` 里新建文件，写好函数和装饰器，再从 `__init__.py` 导入。
 
 当前工具可以列目录、读写文件、执行需人工确认的 Shell 命令，以及读取 HTTP 或 HTTPS 文本。执行器会把参数和运行错误回传给模型，并限制工具结果的长度。工具以当前进程权限运行，回传给模型的内容会发往所选提供商。练习时请使用临时目录和测试文件。
 

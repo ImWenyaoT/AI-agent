@@ -11,7 +11,7 @@ main() --> 加载指令、读取任务 --> run()
            |               |
            +-- 记录结果 <-- 执行工具
 
-先跟着 input_items 看一轮。遇到 execute() 时，再跳到 tools.py。
+先跟着 input_items 看一轮。遇到 execute() 时，再跳到 tools/_registry.py。
 """
 
 import os
@@ -27,7 +27,7 @@ client = OpenAI(
     api_key=os.environ["DEEPSEEK_API_KEY"], base_url="https://api.deepseek.com"
 )
 MODEL = "deepseek-flash"
-MAX_ROUNDS = 20  # 最多请求模型 20 次，每轮可以执行多个工具。
+MAX_ROUNDS = 20  # 限制每个任务请求模型的次数，避免工具循环一直继续。
 
 
 def run(task: str, input_items: ResponseInputParam) -> str:
@@ -48,7 +48,7 @@ def run(task: str, input_items: ResponseInputParam) -> str:
         if not tool_calls:
             return response.output_text
 
-        # 2. 按模型给出的名字执行工具。
+        # 2. 模型只给出工具名和参数，Python 在本地执行对应的函数。
         for tool_call in tool_calls:
             name = tool_call.name
             arguments = tool_call.arguments
