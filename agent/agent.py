@@ -3,17 +3,13 @@ import json
 import os
 import subprocess
 import sys
+from pathlib import Path
 from typing import cast
 
 from openai import OpenAI
 from openai.types.responses import FunctionToolParam, ResponseInputParam
 
 MAX_ROUNDS = 20  # 最多请求模型 20 次，每轮可以执行多个工具。
-
-SYSTEM_PROMPT = (
-    "你是一个能操作本地文件和命令行的编程助手。"
-    "需要时调用工具，完成任务后直接用文字总结，不要再调用工具。"
-)
 
 
 def read_file(path: str) -> str:
@@ -103,9 +99,13 @@ def run(task: str) -> None:
         client = OpenAI()
         model = "gpt-6-luna"
 
+    # 从代码旁边加载指令，使用任意工作目录运行时都能找到文件。
+    instructions = (
+        Path(__file__).with_name("instructions.md").read_text(encoding="utf-8").strip()
+    )
     # 对话记录从系统指令和用户任务开始。
     input_items: ResponseInputParam = [
-        {"role": "system", "content": SYSTEM_PROMPT},
+        {"role": "system", "content": instructions},
         {"role": "user", "content": task},
     ]
     for round_number in range(1, MAX_ROUNDS + 1):
