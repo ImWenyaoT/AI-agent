@@ -28,7 +28,7 @@ uv run --locked agent/agent.py '读取 agent/agent.py，用中文三句话总结
 ### 检查
 
 ```sh
-uv run --locked ruff check agent/agent.py
-uv run --locked ruff format --check agent/agent.py
-uv run --locked ty check agent/agent.py
+uv run --locked ruff check .
+uv run --locked ruff format --check .
+uv run --locked ty check
 ```
