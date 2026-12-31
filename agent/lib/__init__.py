@@ -1,6 +1,6 @@
-"""Agent 共用的辅助代码。这里的模块不会登记成工具。
+"""Agent 共用的辅助模块。
 
-registry.py   登记工具、查找审批声明、按名称执行
-approval.py   检查全局规则和工具的审批声明
-workspace.py  把路径解析到工作区内
+registry.py   登记和执行工具，提供审批声明
+approval.py   检查全局规则，管理本次会话的批准
+workspace.py  解析并检查文件工具的路径
 """

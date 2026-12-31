@@ -1,18 +1,17 @@
-"""这个文件负责运行 Agent。先从文件底部的 main() 读起，再进入 run()。
+"""运行 Agent 会话。先读文件末尾的 main()，再到 run() 跟一轮。
 
-main() --> 加载指令、读取任务 --> run()
-                                  |
-                                  v
-           +------------------> 请求模型
-           |                      |
-           |                有工具调用？
-           |                 |       |
-           |               有         无 --> 返回回复
-           |               |
-           +-- 记录结果 <-- handle_tool_call()：解析参数 → 权限检查 → 执行
+main()
+  -> 加载指令，创建本次会话的权限管理器
+  -> run()
+       -> 请求模型
+          |-- 没有工具请求：返回回复
+          `-- 有工具请求：handle_tool_call()
+                -> 解析参数，检查权限
+                -> 执行工具，或返回拒绝原因
+                -> 按 call_id 记下结果，再请求模型
 
-先跟着 input_items 看一轮。到 handle_tool_call() 时，去 lib/approval.py 看
-是否允许执行，再去 lib/registry.py 看 execute() 怎样找到本地函数。
+想看权限怎么判，读 lib/approval.py。
+想看工具怎么按名字执行，读 lib/registry.py。
 """
 
 import json
