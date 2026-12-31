@@ -14,6 +14,13 @@ def edit_file(path: str, old: str, new: str) -> str:
 
     file_path = Path(path)
     text = file_path.read_text(encoding="utf-8", newline="")
+    # read_file 会把 CRLF 转成 LF。编辑 CRLF 文件时，把参数转回文件的换行格式。
+    if "\r\n" in text and "\n" not in text.replace("\r\n", ""):
+        old = old.replace("\r\n", "\n")
+        old = old.replace("\n", "\r\n")
+        new = new.replace("\r\n", "\n")
+        new = new.replace("\n", "\r\n")
+
     # LeetCode 28 对应第一次 find()，找到原文第一次出现的位置。
     # https://leetcode.cn/problems/find-the-index-of-the-first-occurrence-in-a-string/
     # 想复习手写匹配，可以看灵茶山艾府字符串题单的 KMP 模板。
