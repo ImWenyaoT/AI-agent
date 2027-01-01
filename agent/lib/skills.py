@@ -16,6 +16,10 @@ class SkillMetadata:
 
 def parse_skill(text: str) -> tuple[dict[str, str], str]:
     """只解析开头两个 --- 之间的单行 key: value。"""
+
+    # LeetCode Hot 100 第 20 题「有效的括号」也涉及分隔符配对。
+    # https://leetcode.cn/problems/valid-parentheses/
+    # 这里的分隔符只有一层，从首行的 --- 向后扫描到下一个 --- 即可。
     lines = text.splitlines()
     if not lines or lines[0].strip() != "---":
         return {}, text.strip()
