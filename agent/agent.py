@@ -20,6 +20,7 @@ import sys
 from pathlib import Path
 from typing import cast
 
+from lib import skills, workspace
 from lib.approval import PermissionManager
 from lib.compact import (
     AUTO_COMPACT_TOKEN_LIMIT,
@@ -38,6 +39,7 @@ client = OpenAI(
 )
 MODEL = "deepseek-flash"
 MAX_MODEL_REQUESTS_PER_TURN = 20
+MAX_PROJECT_DOC_CHARS = 3_000
 last_input_tokens = 0  # 这一进程里，上次请求由服务端报告的输入 token 数。
 
 
@@ -123,11 +125,26 @@ def run_turn(
     return f"（达到本回合的模型请求上限（{MAX_MODEL_REQUESTS_PER_TURN} 次），已停止）"
 
 
-def main() -> None:
+def build_instructions() -> str:
+    """项目说明常驻上下文，技能正文按需加载。"""
     instructions_path = Path(__file__).with_name("instructions") / "system.md"
     instructions = instructions_path.read_text(encoding="utf-8")
+    sections = [instructions.strip()]
+
+    project_doc = workspace.resolve_in_workspace("AGENTS.md")
+    if project_doc and project_doc.is_file():
+        notes = project_doc.read_text(encoding="utf-8")[:MAX_PROJECT_DOC_CHARS]
+        sections.append(f"## 项目说明（来自 AGENTS.md）\n{notes}")
+
+    catalog = skills.render_available_skills()
+    if catalog:
+        sections.append(catalog)
+    return "\n\n".join(sections)
+
+
+def main() -> None:
     initial_items: ResponseInputParam = [
-        {"role": "system", "content": instructions.strip()}
+        {"role": "system", "content": build_instructions()}
     ]
 
     # 整个会话共用同一个 PermissionManager。“本次会话一直允许”记在它身上。

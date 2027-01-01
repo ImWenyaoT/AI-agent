@@ -15,12 +15,12 @@ from openai.types.responses import ResponseFunctionToolCall
 AGENT_PATH = Path(__file__).resolve().parents[1] / "agent" / "agent.py"
 
 
-def tool_request(name: str, **arguments: str) -> SimpleNamespace:
+def tool_request(tool_name: str, **arguments: str) -> SimpleNamespace:
     call = ResponseFunctionToolCall(
         type="function_call",
-        name=name,
+        name=tool_name,
         arguments=json.dumps(arguments),
-        call_id=f"call_{name}",
+        call_id=f"call_{tool_name}",
     )
     return SimpleNamespace(output=[call], usage=None)
 
