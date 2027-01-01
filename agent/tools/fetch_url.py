@@ -2,7 +2,9 @@ from urllib.parse import urlsplit
 from urllib.request import Request, urlopen
 
 from lib.approval import Approval
-from lib.registry import MAX_OUTPUT, string_parameters, tool
+from lib.registry import string_parameters, tool
+
+MAX_FETCH_BYTES = 32_001
 
 
 @tool(
@@ -17,7 +19,7 @@ def fetch_url(url: str) -> str:
         raise ValueError("请提供完整的 HTTP 或 HTTPS URL。")
     request = Request(url, headers={"User-Agent": "ai-agent"})
     with urlopen(request, timeout=15) as response:
-        # 只取返回给模型所需的内容，避免下载整份大响应。
-        data = response.read(MAX_OUTPUT * 4 + 1)
+        # 限制下载量。写入对话时还会截断文本。
+        data = response.read(MAX_FETCH_BYTES)
         encoding = response.headers.get_content_charset() or "utf-8"
     return data.decode(encoding, errors="replace")

@@ -10,21 +10,23 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 
+from openai.types.responses import ResponseFunctionToolCall
+
 AGENT_PATH = Path(__file__).resolve().parents[1] / "agent" / "agent.py"
 
 
 def tool_request(name: str, **arguments: str) -> SimpleNamespace:
-    call = SimpleNamespace(
+    call = ResponseFunctionToolCall(
         type="function_call",
         name=name,
         arguments=json.dumps(arguments),
         call_id=f"call_{name}",
     )
-    return SimpleNamespace(output=[call])
+    return SimpleNamespace(output=[call], usage=None)
 
 
 def model_reply(text: str) -> SimpleNamespace:
-    return SimpleNamespace(output=[], output_text=text)
+    return SimpleNamespace(output=[], output_text=text, usage=None)
 
 
 def patch_workspace(path: Path):
@@ -56,7 +58,7 @@ class AgentExerciseCase(unittest.TestCase):
             agent = runpy.run_path(str(AGENT_PATH))
             with patch_workspace(Path.cwd()):
                 permission_manager = agent["PermissionManager"]()
-                reply = agent["run"](task, [], permission_manager)
+                reply = agent["run_turn"](task, [], permission_manager)
 
         self.assertEqual(len(requests), len(responses))
         return reply, requests
