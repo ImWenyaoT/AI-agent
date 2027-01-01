@@ -48,6 +48,23 @@ class Lesson04Exercises(unittest.TestCase):
         self.assertEqual(len(result), 4_000)
         self.assertEqual(self.compact.truncate_tool_output("短输出"), "短输出")
 
+    def test_cleanup_keeps_all_outputs_from_the_latest_response(self) -> None:
+        items = [{"type": "function_call_output", "call_id": "old", "output": "旧结果"}]
+        for index in range(4):
+            items.append({"type": "function_call", "call_id": str(index)})
+        for index in range(4):
+            items.append(
+                {
+                    "type": "function_call_output",
+                    "call_id": str(index),
+                    "output": str(index),
+                }
+            )
+
+        self.compact.clear_old_tool_outputs(items)
+        self.assertEqual(items[0]["output"], self.compact.PLACEHOLDER)
+        self.assertEqual([item["output"] for item in items[-4:]], ["0", "1", "2", "3"])
+
     def test_previous_usage_triggers_cleanup_in_next_request(self) -> None:
         with TemporaryDirectory() as folder:
             root = Path(folder)

@@ -36,7 +36,15 @@ def clear_old_tool_outputs(input_items: ResponseInputParam) -> None:
         if item.get("type") == "function_call_output"
     ]
 
-    for item in tool_outputs[:-KEEP_RECENT_TOOL_OUTPUTS]:
+    # 末尾连续的工具输出还没发给模型，整批都要保留。
+    pending_count = 0
+    for pending in reversed(input_items):
+        if pending.get("type") != "function_call_output":
+            break
+        pending_count += 1
+
+    keep = max(KEEP_RECENT_TOOL_OUTPUTS, pending_count)
+    for item in tool_outputs[:-keep]:
         item["output"] = PLACEHOLDER
 
 
