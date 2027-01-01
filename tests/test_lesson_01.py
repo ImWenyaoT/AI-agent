@@ -22,7 +22,9 @@ class Lesson01Exercises(AgentExerciseCase):
         result = requests[1][-1]
         self.assertEqual(result["type"], "function_call_output")
         self.assertEqual(result["call_id"], "call_read_file")
-        self.assertIn("client.responses.create(", result["output"])
+        source = AGENT_PATH.read_text(encoding="utf-8")
+        self.assertTrue(result["output"].startswith(source.splitlines()[0]))
+        self.assertTrue(result["output"].endswith(source[-64:]))
         self.assertEqual(reply, summary)
 
     def test_writes_fibonacci_and_runs_it(self):

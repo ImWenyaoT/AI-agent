@@ -6,7 +6,7 @@
   -> 把工具说明、审批方式和函数存入注册表
 
 运行时
-  |-- get_schemas() 向模型提供工具说明
+  |-- get_tools() 向模型提供工具说明
   |-- get_approval() 读取工具的审批声明
   `-- execute() 按名字调用函数
 
@@ -18,7 +18,7 @@ from pathlib import Path
 
 from lib.registry import execute as execute
 from lib.registry import get_approval as get_approval
-from lib.registry import get_schemas as get_schemas
+from lib.registry import get_tools as get_tools
 
 tools_directory = Path(__file__).parent
 tool_files = sorted(tools_directory.glob("*.py"))

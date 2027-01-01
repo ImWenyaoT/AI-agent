@@ -119,7 +119,7 @@ class Lesson03Exercises(AgentExerciseCase):
         confirm.assert_not_called()
         self.assertIn("非交互环境", requests[1][-1]["output"])
 
-    def test_invalid_arguments_still_return_tool_result(self):
+    def test_invalid_arguments_still_return_tool_output(self):
         cases = (
             ("{", "参数不是合法的 JSON"),
             ("[]", "参数必须是 JSON 对象"),
