@@ -21,6 +21,7 @@ uv run --locked --env-file .env agent/agent.py
 | 02 · 工具注册 | [工具目录](agent/tools/) · [注册表](agent/lib/registry.py) | [Lesson 02](tests/test_lesson_02.py) |
 | 03 · 工具权限 | [审批](agent/lib/approval.py) · [工作区](agent/lib/workspace.py) | [Lesson 03](tests/test_lesson_03.py) |
 | 04 · 上下文管理 | [截断、清理与摘要](agent/lib/compact.py) · [会话保存](agent/lib/session.py) | [Lesson 04](tests/test_lesson_04.py) |
+| 05 · 按需加载技能 | [技能目录](agent/skills/) · [发现技能](agent/lib/skills.py) · [加载正文](agent/tools/load_skill.py) | [Lesson 05](tests/test_lesson_05.py) |
 
 ## 测试与检查
 

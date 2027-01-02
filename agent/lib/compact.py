@@ -8,6 +8,8 @@ from openai import OpenAI
 from openai.types.responses import ResponseInputParam
 from openai.types.responses.response_input_param import FunctionCallOutput
 
+from lib.skills import SKILL_MARK
+
 MAX_TOOL_OUTPUT_CHARS = 4_000
 KEEP_RECENT_TOOL_OUTPUTS = 3
 KEEP_LAST_USER_TURNS = 2
@@ -30,36 +32,49 @@ def truncate_tool_output(text: str) -> str:
 
 def clear_old_tool_outputs(input_items: ResponseInputParam) -> None:
     """只替换旧结果的文本，保留原工具请求和 call_id。"""
-    tool_outputs = [
-        cast(FunctionCallOutput, item)
-        for item in input_items
-        if item.get("type") == "function_call_output"
-    ]
+    in_pending_batch = True
+    output_count = 0
+    for item in reversed(input_items):
+        if item.get("type") != "function_call_output":
+            in_pending_batch = False
+            continue
 
-    # 末尾连续的工具输出还没发给模型，整批都要保留。
-    pending_count = 0
-    for pending in reversed(input_items):
-        if pending.get("type") != "function_call_output":
-            break
-        pending_count += 1
+        tool_output = cast(FunctionCallOutput, item)
+        output = tool_output["output"]
+        if isinstance(output, str) and output.startswith(SKILL_MARK):
+            continue
 
-    keep = max(KEEP_RECENT_TOOL_OUTPUTS, pending_count)
-    for item in tool_outputs[:-keep]:
-        item["output"] = PLACEHOLDER
+        # 末尾整批输出还没发给模型。它们也计入最近要保留的条数。
+        output_count += 1
+        if in_pending_batch or output_count <= KEEP_RECENT_TOOL_OUTPUTS:
+            continue
+
+        tool_output["output"] = PLACEHOLDER
 
 
 def compact_history(
     client: OpenAI, model: str, input_items: ResponseInputParam
 ) -> bool:
     """摘要旧回合。没有可压缩的完整回合时返回 False。"""
-    user_turn_starts = [
-        index for index, item in enumerate(input_items) if item.get("role") == "user"
-    ]
-    if len(user_turn_starts) <= KEEP_LAST_USER_TURNS:
+
+    # LeetCode 19 对应定位倒数第 K 个元素。这里从后往前数用户消息，找到切点。
+    # https://leetcode.cn/problems/remove-nth-node-from-end-of-list/
+    # 再往前找到一条用户消息，才能确认有旧回合可压缩。
+    user_turn_count = 0
+    cut = 0
+    for index in reversed(range(len(input_items))):
+        if input_items[index].get("role") != "user":
+            continue
+
+        user_turn_count += 1
+        if user_turn_count == KEEP_LAST_USER_TURNS:
+            cut = index
+        elif user_turn_count > KEEP_LAST_USER_TURNS:
+            break
+
+    if user_turn_count <= KEEP_LAST_USER_TURNS:
         return False
 
-    # 从用户消息处切开，让保留的工具调用和工具输出留在同一个用户回合。
-    cut = user_turn_starts[-KEEP_LAST_USER_TURNS]
     instructions: ResponseInputParam = []
     if input_items[0].get("role") == "system":
         instructions.append(input_items[0])

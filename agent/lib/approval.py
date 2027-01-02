@@ -12,7 +12,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from enum import Enum
 
-from lib import workspace
+from lib import skills, workspace
 
 
 class Approval(Enum):
@@ -69,7 +69,11 @@ class PermissionManager:
         # 硬规则先于人工确认，用户不能批准越界的文件操作。
         if name in FILE_TOOLS:
             path = args.get("path", ".")
-            if workspace.resolve_in_workspace(path) is None:
+            target = workspace.resolve_in_workspace(path)
+            if target is not None and name in {"write_file", "edit_file"}:
+                if target.is_relative_to(skills.SKILLS_DIR.resolve()):
+                    return Decision(False, "技能目录只读。")
+            if target is None:
                 return Decision(
                     False,
                     f"路径 {path!r} 在工作区 {workspace.WORKSPACE} 之外，禁止访问。",
